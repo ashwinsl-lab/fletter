@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fletter Online</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg2: #16213e;
+    --bg3: #0f3460;
+    --accent: #e94560;
+    --accent2: #f5a623;
+    --green: #27ae60;
+    --text: #eee;
+    --text2: #aaa;
+    --card-red: #e74c3c;
+    --card-blue: #3498db;
+    --card-blank: #8e44ad;
+    --radius: 12px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+  /* ===== HOME SCREEN ===== */
+  #home {
+    justify-content: center;
+    gap: 30px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .logo {
+    font-size: 72px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--card-red), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 4px 8px rgba(233,69,96,0.3));
+  }
+
+  .subtitle {
+    color: var(--text2);
+    font-size: 18px;
+    margin-top: -20px;
+  }
+
+  .home-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 100%;
+    max-width: 350px;
+  }
+
+  .btn {
+    padding: 16px 32px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+  }
+
+  .btn-secondary {
+    background: linear-gradient(135deg, var(--bg3), var(--bg2));
+    color: var(--text);
+    border: 2px solid var(--bg3);
+  }
+
+  .btn-success {
+    background: linear-gradient(135deg, var(--green), #219a52);
+    color: white;
+    box-shadow: 0 4px 15px rgba(39,174,96,0.4);
+  }
+
+  .btn-small {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ===== JOIN MODAL ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 40px;
+    width: 90%;
+    max-width: 420px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+
+  .modal h2 { margin-bottom: 20px; }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  input, select {
+    padding: 14px 18px;
+    border: 2px solid var(--bg3);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); }
+
+  input.room-code-input {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+  }
+
+  .modal-buttons {
+    display: flex;
+    gap: 10px;
+  }
+
+  .modal-buttons .btn { flex: 1; }
+
+  /* ===== LOBBY SCREEN ===== */
+  #lobby {
+    justify-content: flex-start;
+    padding: 40px 20px;
+    gap: 25px;
+  }
+
+  .room-info {
+    text-align: center;
+  }
+
+  .room-code-display {
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: 10px;
+    color: var(--accent2);
+    margin: 10px 0;
+    font-family: monospace;
+  }
+
+  .player-list {
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .player-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--bg2);
+    border-radius: var(--radius);
+    border-left: 4px solid var(--accent);
+  }
+
+  .player-item .player-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    color: white;
+  }
+
+  .player-item .player-name {
+    flex: 1;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .player-item .host-badge {
+    background: var(--accent2);
+    color: #000;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .lobby-settings {
+    width: 100%;
+    max-width: 500px;
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .lobby-settings h3 { margin-bottom: 16px; }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .setting-row label {
+    font-size: 15px;
+    color: var(--text2);
+  }
+
+  .setting-row select, .setting-row input {
+    width: 120px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  /* ===== GAME SCREEN ===== */
+  #game {
+    padding: 10px;
+    gap: 10px;
+    min-height: 100vh;
+  }
+
+  .game-header {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: var(--bg2);
+    border-radius: var(--radius);
+  }
+
+  .round-info {
+    font-size: 14px;
+    color: var(--text2);
+  }
+
+  .round-info strong {
+    color: var(--accent2);
+    font-size: 18px;
+  }
+
+  .deck-counter {
+    font-size: 14px;
+    color: var(--text2);
+  }
+
+  .deck-counter strong {
+    color: var(--accent);
+  }
+
+  .scoreboard {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .score-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--bg2);
+    border-radius: 30px;
+    font-size: 14px;
+    border: 2px solid transparent;
+    transition: all 0.3s;
+  }
+
+  .score-chip.me { border-color: var(--accent); }
+
+  .score-chip .chip-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: white;
+  }
+
+  .score-chip .chip-score {
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .score-chip .chip-penalties {
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  /* Card Pool */
+  .card-pool-container {
+    width: 100%;
+    max-width: 900px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+  }
+
+  .card-pool-label {
+    font-size: 13px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .card-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15,52,96,0.3);
+    border-radius: var(--radius);
+    border: 2px dashed rgba(255,255,255,0.1);
+    min-height: 120px;
+    width: 100%;
+    align-content: center;
+  }
+
+  .card {
+    width: 56px;
+    height: 76px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 900;
+    color: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    transition: all 0.3s;
+    position: relative;
+    cursor: default;
+    animation: cardAppear 0.4s ease-out;
+  }
+
+  @keyframes cardAppear {
+    from { transform: scale(0) rotateY(180deg); opacity: 0; }
+    to { transform: scale(1) rotateY(0); opacity: 1; }
+  }
+
+  .card.red { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+  .card.blue { background: linear-gradient(135deg, #3498db, #2980b9); }
+  .card.blank { background: linear-gradient(135deg, #8e44ad, #6c3483); }
+
+  .card.used {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+
+  .card .card-letter { text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+
+  .card.highlight {
+    animation: cardHighlight 0.6s ease;
+    box-shadow: 0 0 20px rgba(245,166,35,0.6);
+  }
+
+  @keyframes cardHighlight {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+
+  /* Word Input */
+  .word-input-area {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .word-input-area input {
+    flex: 1;
+    font-size: 24px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    text-align: center;
+    padding: 16px;
+  }
+
+  .word-input-area .btn {
+    padding: 16px 28px;
+    white-space: nowrap;
+  }
+
+  /* Feedback toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    padding: 14px 28px;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-weight: 700;
+    z-index: 200;
+    transition: transform 0.4s ease;
+    text-align: center;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--green); color: white; }
+  .toast.error { background: var(--accent); color: white; }
+  .toast.info { background: var(--bg3); color: var(--text); border: 1px solid var(--accent2); }
+
+  /* Recent words log */
+  .word-log {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    min-height: 32px;
+  }
+
+  .word-log-item {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+
+  .word-log-item.claimed {
+    background: rgba(39,174,96,0.2);
+    color: var(--green);
+    border: 1px solid rgba(39,174,96,0.4);
+  }
+
+  .word-log-item.penalty {
+    background: rgba(233,69,96,0.2);
+    color: var(--accent);
+    border: 1px solid rgba(233,69,96,0.4);
+  }
+
+  /* ===== RESULTS SCREEN ===== */
+  #results {
+    justify-content: center;
+    gap: 30px;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .results-title {
+    font-size: 42px;
+    font-weight: 900;
+  }
+
+  .winner-name {
+    color: var(--accent2);
+    font-size: 36px;
+    font-weight: 800;
+  }
+
+  .results-table {
+    width: 100%;
+    max-width: 500px;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+  }
+
+  .results-table th {
+    padding: 12px;
+    text-align: left;
+    color: var(--text2);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .results-table td {
+    padding: 16px 12px;
+    background: var(--bg2);
+    font-size: 16px;
+  }
+
+  .results-table tr td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+  .results-table tr td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+
+  .results-table .rank {
+    font-weight: 800;
+    font-size: 20px;
+    width: 40px;
+    text-align: center;
+  }
+
+  .results-table .rank.gold { color: #f1c40f; }
+  .results-table .rank.silver { color: #bdc3c7; }
+  .results-table .rank.bronze { color: #e67e22; }
+
+  /* ===== GAME OVER OVERLAY ===== */
+  .game-over-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 150;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .game-over-overlay.active { display: flex; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 600px) {
+    .logo { font-size: 48px; }
+    .card { width: 46px; height: 62px; font-size: 22px; }
+    .word-input-area input { font-size: 18px; padding: 12px; }
+    .room-code-display { font-size: 36px; letter-spacing: 6px; }
+    .game-header { flex-direction: column; gap: 6px; text-align: center; }
+  }
+
+  /* ===== CONNECTING INDICATOR ===== */
+  .connecting {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text2);
+    font-size: 14px;
+  }
+
+  .spinner {
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--bg3);
+    border-top: 3px solid var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Player colors */
+  .pcolor-0 { background: #e74c3c; }
+  .pcolor-1 { background: #3498db; }
+  .pcolor-2 { background: #2ecc71; }
+  .pcolor-3 { background: #f39c12; }
+
+  .waiting-text {
+    color: var(--text2);
+    font-style: italic;
+    padding: 20px;
+  }
+
+  /* Card removal animation */
+  .card.removing {
+    animation: cardRemove 0.4s ease forwards;
+  }
+
+  @keyframes cardRemove {
+    to { transform: scale(0); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HOME SCREEN ===== -->
+<div id="home" class="screen active">
+  <div class="logo">FLETTER</div>
+  <div class="subtitle">The fast-paced word card game — online!</div>
+  <div class="home-buttons">
+    <button class="btn btn-primary" onclick="showCreateGame()">Create Game</button>
+    <button class="btn btn-secondary" onclick="showJoinGame()">Join Game</button>
+    <button class="btn btn-secondary" onclick="startSoloGame()">Solo Practice</button>
+  </div>
+  <div style="color: var(--text2); font-size: 13px; max-width: 350px; line-height: 1.6;">
+    Spot words from the shared letter cards before anyone else!<br>
+    2–4 players &middot; Real-time multiplayer via WebRTC
+  </div>
+</div>
+
+<!-- ===== CREATE GAME MODAL ===== -->
+<div id="createModal" class="modal-overlay">
+  <div class="modal">
+    <h2>Create Game</h2>
+    <div class="input-group">
+      <input type="text" id="hostName" placeholder="Your name" maxlength="12" autocomplete="off">
+    </div>
+    <div class="modal-buttons">
+      <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="createGame()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JOIN GAME MODAL ===== -->
+<div id="joinModal" class="modal-overlay">
+  <div class="modal">
+    <h2>Join Game</h2>
+    <div class="input-group">
+      <input type="text" id="joinName" placeholder="Your name" maxlength="12" autocomplete="off">
+      <input type="text" id="joinCode" class="room-code-input" placeholder="CODE" maxlength="6" autocomplete="off">
+    </div>
+    <div id="joinStatus"></div>
+    <div class="modal-buttons">
+      <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" id="joinBtn" onclick="joinGame()">Join</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LOBBY SCREEN ===== -->
+<div id="lobby" class="screen">
+  <div class="room-info">
+    <div style="font-size: 14px; color: var(--text2); text-transform: uppercase; letter-spacing: 2px;">Room Code</div>
+    <div class="room-code-display" id="lobbyCode"></div>
+    <div style="font-size: 13px; color: var(--text2);">Share this code with other players</div>
+  </div>
+  <div class="player-list" id="lobbyPlayers"></div>
+  <div class="lobby-settings" id="lobbySettings">
+    <h3>Game Settings</h3>
+    <div class="setting-row">
+      <label>Word Length</label>
+      <select id="settingWordLength">
+        <option value="3">3 Letters</option>
+        <option value="4" selected>4 Letters</option>
+        <option value="5">5 Letters</option>
+        <option value="6">6 Letters</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Card Flip Speed</label>
+      <select id="settingFlipSpeed">
+        <option value="1500">Fast (1.5s)</option>
+        <option value="2500" selected>Normal (2.5s)</option>
+        <option value="4000">Slow (4s)</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Rounds</label>
+      <select id="settingRounds">
+        <option value="1">1 Round</option>
+        <option value="2">2 Rounds</option>
+        <option value="3" selected>3 Rounds</option>
+        <option value="5">5 Rounds</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-success" id="startGameBtn" onclick="hostStartGame()" style="width: 100%; max-width: 500px;">
+    Start Game
+  </button>
+  <div class="waiting-text" id="lobbyWaiting" style="display: none;">
+    Waiting for host to start the game...
+  </div>
+</div>
+
+<!-- ===== GAME SCREEN ===== -->
+<div id="game" class="screen">
+  <div class="game-header">
+    <div class="round-info">Round <strong id="roundNum">1</strong> / <span id="roundTotal">3</span></div>
+    <div class="round-info">Word Length: <strong id="wordLenDisplay">4</strong> letters</div>
+    <div class="deck-counter">Deck: <strong id="deckCount">0</strong> left</div>
+  </div>
+  <div class="scoreboard" id="scoreboard"></div>
+  <div class="card-pool-container">
+    <div class="card-pool-label">Letter Pool</div>
+    <div class="card-pool" id="cardPool"></div>
+  </div>
+  <div class="word-log" id="wordLog"></div>
+  <div class="word-input-area">
+    <input type="text" id="wordInput" placeholder="Type a word..." maxlength="6" autocomplete="off" spellcheck="false">
+    <button class="btn btn-success" onclick="submitWord()">Submit</button>
+  </div>
+</div>
+
+<!-- ===== RESULTS SCREEN ===== -->
+<div id="results" class="screen">
+  <div class="results-title">Game Over!</div>
+  <div id="winnerAnnounce"></div>
+  <table class="results-table" id="resultsTable">
+    <thead><tr><th></th><th>Player</th><th>Words</th><th>Penalties</th><th>Score</th></tr></thead>
+    <tbody id="resultsBody"></tbody>
+  </table>
+  <div style="display: flex; gap: 12px;">
+    <button class="btn btn-primary" onclick="playAgain()">Play Again</button>
+    <button class="btn btn-secondary" onclick="goHome()">Home</button>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- PeerJS -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+<script>
+// =====================================================
+// WORD LIST - Common valid English words (3-6 letters)
+// =====================================================
+const WORDS = new Set(`
+aah aal aas aba abo abs aby ace act add ado ads adz aft aga age ago ags aha ahi ahs aid ail aim ain air ais ait ala alb ale all alp als alt ama ami amp amu ana and ane ani ant any ape apo app apt arb arc are arf ark arm ars art ash ask asp ass ate att auk ava ave avo awa awe awl awn axe aye ays azo
+baa bad bag bah bam ban bap bar bas bat bay bed bee beg ben bet bey bib bid big bin bio bis bit biz boa bob bod bog boo bop bos bot bow box boy bra bro brr bub bud bug bum bun bup bur bus but buy bye bys
+cab cad cam can cap car cat caw cee chi cig cis cob cod cog col con coo cop cor cos cot cow cox coy coz cub cud cue cup cur cut cwm
+dab dad dag dah dak dal dam dap daw day deb dee del den dev dew dey dib did die dif dig dim din dip dis dit doc doe dog don dor dos dot dow dry dub dud due dug duh dui dun duo dup dye
+each ear eat eau ebb eco ecu edh eds eel egg ego eke eld elf elk ell elm emu end eng eon era ere erg ern err eta eth eve ewe eye
+fab fad fan far fas fat fax fay fed fee fem fen fer fes fet feu few fey fez fib fid fie fig fin fir fis fit fix fiz flu fly fob foe fog foh fon fop for fou fox foy fro fry fub fud fug fun fur
+gab gad gae gag gal gam gap gar gas gay ged gee gel gem gen get gey gib gid gie gig gin gip git gnu goa gob god goo gor gos got gox guy gym gyp
+had hae hag hah haj hao hap has hat haw hay heh hem hen hep her hes het hew hex hey hic hid hie him hin hip his hit hob hod hoe hog hop hot how hoy hub hue hug huh hum hun hup hut hyp
+ice ich ick icy ids iff ifs igg ilk ill imp ink inn ins ion ire irk ism its ivy
+jab jag jam jar jaw jay jee jet jib jig jin job joe jog jot joy jug jun jus jut
+kab kae kaf kas kat kay kea ked keg ken kep kex key kid kin kip kir kit koa kob koi kop kor kos
+lab lac lad lag lam lap las lat lav law lax lay lea led lee leg lei lek les let leu lev lex ley lib lid lie lim lin lip lis lit log loo lop lot low lox lug luv lux lye
+mac mad mae mag man map mar mas mat maw max may med meg mel mem men met mew mid mig mil mim mir mis mix moa mob mod mog mol mom mon moo mop mor mos mot mow mud mug mum mun mus mut my
+nab nae nag nah nam nan nap naw nay neb nee net new nib nil nim nip nit nix nob nod nog nom noo nor nos not now nub nun nus nut
+oaf oak oar oat oba obe oca odd ode ods oes off oft ohm oho ohs oil oka oke old ole oms one ono ons ooh oot ope ops opt ora orb orc ore ors ort ose oud our out ova owe owl own oxo oxy
+pac pad pah pal pam pan pap par pas pat paw pax pay pea pec ped pee peg peh pen pep per pes pet pew phi pht pia pic pie pig pin pip pis pit piu pix ply pod poi pol pom poo pop pot pow pox pro pry pub pud pug pul pun pup pus put pya pye pyx
+qat qis qua
+rad rag rah raj ram ran rap ras rat raw rax ray reb rec red ree ref reg rei rem rep res ret rev rex rho rib rid rif rig rim rin rip rob roc rod roe rom rot row rub rue rug rum run rut rya rye
+sab sac sad sae sag sal sap sat sau sav saw sax say sea sec see seg sei sel sen ser set sew sha she shh shy sib sic sim sin sip sir sis sit six ska ski sky sly sob sod sol som son sop sos sot sou sow sox soy spa spy sty sub sue sum sun sup suq
+tab tad tae tag taj tam tan tao tap tar tas tat tau tav taw tax tea ted tee ten the tho thy tic tie til tin tip tis tit tod toe tog tom ton too top tor tot tow toy try tsk tub tug tui tun tup tut tux two tye
+udo ugh uke ule ulu umm ump ems uni uns upo ups urb urd urn urp use uta uts
+vac van var vas vat vau vav vaw vee veg vet vex via vid vie vig vim vis voe vow vox
+wab wad wae wag wan wap war was wat waw wax way web wed wee wen wet wha who why wig win wis wit wiz woe wok won woo wop wos wot wow
+xis
+yah yak yam yap yar yaw yay yea yeh yen yep yes yet yew yid yin yip yob yod yok yom yon you yow yup
+zag zap zas zax zed zee zen zep zest zig zin zip zit zoa zoo
+able ache acid acme acne acre aged aide ally also area army axle
+back bade bail bait bake bald bale ball band bane bank bare bark barn base bath bead beam bean bear beat beef been beer bell belt bend best bias bike bill bind bird bite blew blob bloc blot blow blue blur boar boat body bold bolt bomb bond bone book boom boot bore born boss both bowl brow bulb bulk bull bump burn burp bush busy buzz
+cafe cage cake calf call calm came camp cane cape card care cart case cash cast cave cell chat chip chop city clad clam clan clap claw clay clip clog club clue coal coat code coil coin cold cole come cone cook cool cope copy cord core cork corn cost cosy coup cove cozy crew crop crow cube cult cure curl cute
+dale dame damn damp dare dark dart dash data date dawn dead deaf deal dear debt deck deed deem deep deer deny desk dial dice diet dime dine dire dirt disc dish disk dock does doll dome done doom door dose down doze drag draw drew drop drum dual duck dude duel duke dull dumb dump dune dunk dusk dust duty dyed
+each earl earn ease east easy edge eels epic even ever evil exam exec exit eyed eyes
+face fact fade fail fair fake fall fame fang fare farm fast fate fawn fear feat feed feel feet fell felt fern file fill film find fine fire firm fish fist five flag flap flat flaw fled flee flew flip flit flog flow flux foam foil fold folk fond font food fool foot ford fore fork form fort foul four fray free frog from fuel full fume fund fury fuse fuss fuzz
+gag gags gain gale game gang gape gash gasp gate gave gaze gear gene gift gist give glad glee glen glow glue gnaw goal goat goes gold golf gone good gown grab gram gray grew grid grim grin grip grit grow grub gulf gust guts guys
+hack hail hair hale half hall halt hand hang hare harm harp hash hasp hate haul have hawk haze head heal heap hear heat heed heel held hell helm help herb herd here hero hide high hike hill hilt hind hint hire hold hole home hone hood hook hope horn hose host hour howl huge hull hump hung hunt hurl hurt hush hype
+iced icon idea idle inch info iron isle item
+jack jade jail jamb jars java jaws jazz jean jeer jell jerk jest joke jolt josh jour jowl joys judo juge jump junk jury just jute
+kale keen keep kelp kept keys kick kids kill kind king kiss kite knack knee knew knit knob knot know
+lace lack laid lake lamb lame lamp land lane lard lark lash lass last late lawn lazy lead leaf leak lean leap left lend lens less liar lick lied life lift like limb lime limp line link lint lion lips list live load loaf loan lock loft logo lone long look loop lord lore lose loss lost loud love luck lull lump lung lure lurk lush lust
+mace made maid mail main make male mall malt mane many mare mark mash mask mass mast mate maze mead meal mean meat meet meld melt memo mend menu mere mesh mess mild mile milk mill mime mind mine mint mire miss mist moan moat mock mode mold mole molt mood moon more moss most moth move much muck mule mull muse mush must mute myth
+nags nail name nape navy near neat neck need nest nets news next nice nick nine node none noon norm nose note noun nude numb
+oafs oath obey odds oils oink okay omen once only onto ooze open opts oral orca ores ours oust oven over owed owes owls owns
+pace pack page paid pail pain pair pale palm pane pang pant park part pass past path pave pawn peak peal pear peas peat peck peel peer pelt pend perk pest pick pier pike pile pill pine pink pint pipe play plea plod plot plow ploy plum plus pock poem poet poke pole poll polo pomp pond pony pool poor pope pops pore pork port pose post pour pray prey prod prop prow puff pull pulp pump punk pure push
+quay quiz
+race rack raft rage raid rail rain rake ramp rang rank rash rate rave rays read real ream rear reed reef reel rein rely rend rent rest rice rich ride rift rill rims rind ring riot ripe rise risk road roam roar robe rock rode role roll romp roof room root rope rose rosy rote rout rove ruin rule rump rune rung runt rush rust
+sack safe sage said sail sake sale salt same sand sane sang sank sash save scam scan scar seal seam seat seed seek seem seen self sell send sept sere shed shin ship shop shot show shut side sift sigh sign silk sill silt sing sink sire site size skip slab slag slam slap slat slaw sled slew slid slim slip slit slob slot slow slug slum snap snag snap snip snob snot snow snub soak soap soar sock soda sofa soft soil sold sole some song soon sore sort soul sour span spar spec sped spin spit spot spry spur stab stag star stay stem step stew stir stop stow stub stud stun such suck suds suit sulk sulk sump sung sunk sure surf swan swap sway swim swum
+tack tact tail take tale talk tall tame tank tape tart task team tear tell tend tent term test text than that them then they thin this thud thug tick tide tidy tied tier tile till tilt time tine tiny tire toad toil told toll tomb tone took tool tops tore torn toss tour town trap tray tree trek trim trio trip trod trot true tube tuck tuft tune turn tusk twin type
+ugly undo unit unto upon urge used user
+vain vale vane vary vase vast veer veil vein vent verb very vest vibe vice view vine visa void volt vote
+wade wage wait wake walk wall wand want ward warm warn warp wary wash wasp wave wavy waxy ways weak wean wear weed week weld well went were west what when whim whip whom wick wide wife wild will wilt wimp wind wine wing wink wipe wire wise wish wisp with woke wolf womb wood wool word wore work worm worn wove wrap wren writ
+yard yarn yawn year yell yoga yoke your
+zeal zero zest zinc zone zoom
+abort above abuse ached admit adopt after again aisle alarm album alert alibi alien align alike alive alley allot allow aloft alone along alter angel anger angle angry anime annex apart apple apply arena argue arise armor aroma arose aside asset atlas attic audio audit avoid awake award aware awful axiom
+badge badly bagel basic basin basis batch beard beast began begin being belly below bench birth black blade blame bland blank blast blaze bleak bleed blend bless blind blink bliss blitz block bloke blood bloom blown blues bluff blunt blurt board boast bonus boost booth bound brace brain brake brand brass brave bread break breed brick bride brief bring brink brisk broad broke brook brown brush build built bulge bunch burst buyer
+cabin cable camel candy cargo carry catch cause cedar chain chair chalk chant chaos charm chart chase cheap cheat check cheek cheer chess chest child chill china choir chord chose chunk claim clamp clash clasp class clean clear clerk click cliff climb cling clip clock clone close cloth cloud coach coast color comet comic coral count court cover crack craft crane crash crazy cream creep crime crisp cross crowd crown crude crush curve cycle
+daily dairy dance dealt death debug decay decor decoy delay delta dense depot depth derby detox diary dirty ditch dodge doing doubt dough draft drain drake drama drank drape drawn dream dress dried drift drill drink drive drone drown drums drunk dying
+eager eagle early earth eaten eight elder elect elite email empty enemy enjoy enter entry equal error essay ethic evade event every exact exams exist extra
+fable faced facet fairy faith false fancy fault feast fiber field fifth fifty fight final first flame flash fleet flesh flick flint float flock flood floor flora flour flown fluid flush flute focus foggy force forge forth forum found frame frank fraud fresh front frost froze fruit fully funds funny
+gauge giddy given glare glass gleam glide globe gloom glory gloss glove glyph going grace grade grain grand grant grape grasp grass grave gravel great green greet grief grill grind groan groom grope gross group grove grown guard guess guest guide guild guilt guise
+habit handy happy harsh haste haven heart heavy hedge hence hobby homer honor horse hotel house hover human humor hurry
+ideal image imply inbox index indie infer inner input inter intro issue ivory
+jewel joker jolly judge juice jumbo
+kayak kebab kitty knack kneel knelt knife knock knoll known
+label lance large laser latch later laugh layer leapt learn lease least leave legal lemon level lever light liken limit linen liner liter lively liver login loose lover lower loyal lucky lunar lunch lunge lying
+magic major maker manor maple march match mayor media mercy merge metal meter might minor minus model money month moral motor mount mouse mouth movie music
+naive nerve newly night noble noise north notch noted novel nurse nylon
+occur ocean offer onset opera orbit order organ other outer owned owner oxide
+paint panel panic paper party paste patch pause peace peach pearl pedal penny phase phone photo piano piece pilot pinch pixel place plain plane plant plate plaza plead pluck plumb plume plump plunge point polar porch poser pouch pound power press price pride prime print prior prize probe prone proof prose proud prove proxy pulse punch pupil purse
+qualm queen query quest quick quiet quite quota quote
+radar raise rally ranch range rapid ratio reach react realm rebel reign relax relay repay reply rider ridge rifle right rigid rival river roast robin robot rocky rouge round route royal rugby rumor rural
+saint salad salon sauce scale scare scene scent scope score scout scrap sense serve shade shaft shake shall shame shape share shark sharp shawl sheer shelf shell shift shine shirt shock shook shoot shore short shout shown shrub shrug sight sigma since sixth sixty skate skill skull slant slate sleep slice slide slope small smart smell smile smoke snack snake solar solid solve sonic south space spare spawn speak spear speed spend spice spike spine split spoke spoon sport spray squad staff stage stain stake stall stamp stand stare start state stays steak steal steam steel steep steer stern stick stiff still stock stole stone stood stool store storm story stout stove strap straw stray strip stuck stuff stump style sugar suite sunny super surge swamp swear sweat sweep sweet swept swift swing sword swore swung
+table tacit taken taste teach tears tempo tense tenth theme there thick thief thing think third thorn those three threw throw thumb tiger tight timer title toast today token topic total touch tough towel tower toxic trace track trade trail train trait trash treat trend trial tribe trick tried troop truck truly trump trunk trust truth tumor tuner twice twist
+ultra uncle under union unite unity until upper upset urban usage usher usual utter
+valid value vapor vault verse video vigil viral virus visit vista vital vivid vocal vodka voice voter
+waist waste watch water weary wedge weigh weird whale wheat wheel where which while whine whole whose widow width witch woman women world worry worse worst worth would wound woven wreck wrist wrote
+yacht yield young youth
+abduct absorb accent access across acting action active actual advise afford agreed almost amount animal annual answer anyway appeal appear arctic artist assert assume attach attack attend august autumn avenue
+backed backup banner barely barrel basket battle beauty became become before behalf behave behind belief belong beside better beyond bishop bitter blanch bloody bonnet border boring bother bottle bottom bounce branch breath breeze bridge bright broken broker bronze brutal bubble bucket budget bullet bundle bureau burger burner button bypass
+cactus camera campus cancel canvas carbon carpet casual caught cement center change chapel charge cheese choice choose chosen church circle circus clinic clique closed closer clutch coffee collar combat comedy coming commit common comply convex cookie corner costly cotton couple course cousin covers create credit crisis cruise custom
+damage daring dealer decade decent decide defeat define degree demand denial deploy depict desert design desire detail detect device devote dialog differ dinner direct dismal divert dollar domain donate double dozens dragon drawer driven driver drying during
+earned easily eating editor effect effort eighth emerge empire employ enable ending energy engage engine enough ensure entire entity escape estate ethnic evolve exceed except excess excite excuse exempt expand expect expert export extend extent
+fabric factor fairly falcon family famous farmer father faucet faulty female filter finals finger fiscal flower flying follow forced foreign forest forget formal former foster fought fourth freely freeze fridge frozen fuller funded fusion future
+galaxy gallon garage garden gather gender genius gentle ginger global gluten golden govern gravel grease guitar
+handle happen harbor hardly hassle hazard heaven height hidden highly honest horror humane hunger hybrid
+ideals ignore immune impact import impose income indeed indoor infant inform injury insert inside intact intend invent invest island itself
+jacket jersey jungle junior
+kidney kindle kindly knight
+ladder lambda landed larger lastly lately launch lawful layout leader league legacy lender lesson letter likely lining liquid listen litter little lively locker lonely longer looked lovely lowest luxury
+mainly manage manner marked market master matter meadow medium member memory mental mentor merely method middle mighty miller mirror mishap mobile modern modify moment monkey mortal mostly mother motion museum mutual myself
+namely narrow nation nature nearby nearly neatly nephew nicely nobody nodded normal notice notion number
+object obtain occupy offend office onward openly oppose option oracle orange orchid output
+paddle palace parade parent parrot patrol patron patter paving pepper person phrase picket pierce pillar pillow pirate planet plasma pledge plunge pocket poetry poison police policy polish polite poorly poster potato powder praise prayer prefer pretty prince prison profit prompt proper proven public punish puppet pursue puzzle
+quarry rabbit racial radius raised raisin random ranger rating reader reason recall recent record reduce reform refuse regard regime region reject relate relief remain remind remote render rental repeat report rescue resign resort result retain retire return reveal review reward ritual robust rocket roller roster rotate rubber ruling runway
+sacred safely salary sample savage school season secret sector select seller senior series serial sermon settle severe shadow shield shrink signal silent silver simple singer sister sketch slight slowly smooth snatch social soften solder solely sorely sought source speech spirit splash spread sprint square stable stagger stance staple status steady stream street stress strict stride strike string stroke strong struck studio submit subtle sudden suffer summer summit sunset supply surely survey switch symbol syntax system
+tackle talent target temple tenant tender tennis threat thrill throne thrust ticket timber tissue toilet tongue trophy tunnel twelve
+undone unfair unfold unique united unless unlike unlock unrest untrue update uphold upkeep upload uptown upward urgent utmost
+vacant vacuum valley vanish vendor verbal verify versus vessel victim viewer virtue vision visual volume
+waiter wander warmth wealth weapon weekly weight wholly wicked widely willed window wisdom within wonder worker worthy writer
+yellow
+`.trim().split(/\s+/).filter(w => w.length >= 3 && w.length <= 6));
+
+// =====================================================
+// CONSTANTS & STATE
+// =====================================================
+const PLAYER_COLORS = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12'];
+const LETTER_DIST = {
+  A:8, B:2, C:2, D:4, E:12, F:2, G:3, H:2, I:8, J:1, K:1, L:4, M:2,
+  N:6, O:7, P:2, Q:1, R:6, S:5, T:6, U:4, V:2, W:2, X:1, Y:2, Z:1
+};
+
+let state = {
+  mode: null, // 'host', 'client', 'solo'
+  peer: null,
+  connections: [], // host: array of connections to clients
+  hostConn: null,  // client: connection to host
+  myId: null,
+  myName: '',
+  roomCode: '',
+  players: [],     // [{id, name, score, penalties, wordsWon}]
+  settings: { wordLength: 4, flipSpeed: 2500, rounds: 3 },
+  // Game state (host-managed)
+  deck: [],
+  center: [],      // [{letter, color, id}]
+  cardIdCounter: 0,
+  usedWords: new Set(),
+  currentRound: 1,
+  flipTimer: null,
+  gameActive: false,
+  wordLog: [],
+  roundScores: [],
+};
+
+// =====================================================
+// UTILITY FUNCTIONS
+// =====================================================
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function createDeck() {
+  const deck = [];
+  const colors = ['red', 'blue'];
+  let colorIdx = 0;
+  for (const [letter, count] of Object.entries(LETTER_DIST)) {
+    for (let i = 0; i < count; i++) {
+      deck.push({ letter, color: colors[colorIdx % 2] });
+      colorIdx++;
+    }
+  }
+  // Add 4 blank cards
+  for (let i = 0; i < 4; i++) {
+    deck.push({ letter: '*', color: 'blank' });
+  }
+  return shuffle(deck);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+}
+
+function showToast(msg, type = 'info', duration = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function isValidWord(word) {
+  return WORDS.has(word.toLowerCase());
+}
+
+function canFormWord(word, centerCards) {
+  const available = {};
+  let blanks = 0;
+  for (const c of centerCards) {
+    if (c.letter === '*') { blanks++; }
+    else {
+      available[c.letter] = (available[c.letter] || 0) + 1;
+    }
+  }
+  const needed = {};
+  for (const ch of word.toUpperCase()) {
+    needed[ch] = (needed[ch] || 0) + 1;
+  }
+  let blanksNeeded = 0;
+  for (const [ch, count] of Object.entries(needed)) {
+    const avail = available[ch] || 0;
+    if (avail < count) blanksNeeded += (count - avail);
+  }
+  return blanksNeeded <= blanks;
+}
+
+function removeWordFromCenter(word) {
+  const needed = {};
+  for (const ch of word.toUpperCase()) {
+    needed[ch] = (needed[ch] || 0) + 1;
+  }
+  const toRemove = [];
+  // First match exact letters
+  for (const [ch, count] of Object.entries(needed)) {
+    let remaining = count;
+    for (const card of state.center) {
+      if (remaining <= 0) break;
+      if (card.letter === ch && !toRemove.includes(card.id)) {
+        toRemove.push(card.id);
+        remaining--;
+      }
+    }
+    // Use blanks for remaining
+    if (remaining > 0) {
+      for (const card of state.center) {
+        if (remaining <= 0) break;
+        if (card.letter === '*' && !toRemove.includes(card.id)) {
+          toRemove.push(card.id);
+          remaining--;
+        }
+      }
+    }
+  }
+  state.center = state.center.filter(c => !toRemove.includes(c.id));
+  return toRemove.length;
+}
+
+// =====================================================
+// UI RENDERING
+// =====================================================
+function renderLobbyPlayers() {
+  const el = document.getElementById('lobbyPlayers');
+  el.innerHTML = state.players.map((p, i) => `
+    <div class="player-item" style="border-left-color: ${PLAYER_COLORS[i]}">
+      <div class="player-avatar pcolor-${i}">${p.name[0].toUpperCase()}</div>
+      <div class="player-name">${p.name}</div>
+      ${i === 0 ? '<span class="host-badge">Host</span>' : ''}
+      ${p.id === state.myId ? '<span style="color:var(--text2);font-size:12px;">(You)</span>' : ''}
+    </div>
+  `).join('');
+}
+
+function renderScoreboard() {
+  const el = document.getElementById('scoreboard');
+  el.innerHTML = state.players.map((p, i) => `
+    <div class="score-chip ${p.id === state.myId ? 'me' : ''}">
+      <div class="chip-avatar pcolor-${i}">${p.name[0].toUpperCase()}</div>
+      <span>${p.name}</span>
+      <span class="chip-score">${p.score}</span>
+      ${p.penalties > 0 ? `<span class="chip-penalties">(-${p.penalties * 2})</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderCardPool() {
+  const el = document.getElementById('cardPool');
+  el.innerHTML = state.center.map(c => `
+    <div class="card ${c.color}" data-id="${c.id}">
+      <span class="card-letter">${c.letter === '*' ? '★' : c.letter}</span>
+    </div>
+  `).join('');
+}
+
+function renderWordLog() {
+  const el = document.getElementById('wordLog');
+  const recent = state.wordLog.slice(-10);
+  el.innerHTML = recent.map(w => `
+    <div class="word-log-item ${w.type}">
+      ${w.word} ${w.player ? '— ' + w.player : ''}
+    </div>
+  `).join('');
+}
+
+function updateGameUI() {
+  document.getElementById('roundNum').textContent = state.currentRound;
+  document.getElementById('roundTotal').textContent = state.settings.rounds;
+  document.getElementById('wordLenDisplay').textContent = state.settings.wordLength;
+  document.getElementById('deckCount').textContent = state.deck.length;
+  renderScoreboard();
+  renderCardPool();
+  renderWordLog();
+}
+
+// =====================================================
+// NETWORKING - HOST
+// =====================================================
+function broadcastToClients(msg) {
+  const data = JSON.stringify(msg);
+  for (const conn of state.connections) {
+    if (conn.open) conn.send(data);
+  }
+}
+
+function sendGameState() {
+  const gs = {
+    type: 'game_state',
+    players: state.players,
+    center: state.center,
+    deck_count: state.deck.length,
+    currentRound: state.currentRound,
+    settings: state.settings,
+    usedWords: [...state.usedWords],
+    wordLog: state.wordLog.slice(-10),
+    gameActive: state.gameActive,
+  };
+  broadcastToClients(gs);
+}
+
+function hostHandleMessage(msg, fromId) {
+  const data = typeof msg === 'string' ? JSON.parse(msg) : msg;
+
+  switch (data.type) {
+    case 'join':
+      if (state.players.length >= 4) {
+        const conn = state.connections.find(c => c.peer === fromId);
+        if (conn) conn.send(JSON.stringify({ type: 'error', message: 'Game is full (4 players max)' }));
+        return;
+      }
+      state.players.push({
+        id: fromId,
+        name: data.name,
+        score: 0,
+        penalties: 0,
+        wordsWon: [],
+      });
+      renderLobbyPlayers();
+      sendGameState();
+      broadcastToClients({ type: 'lobby_update', players: state.players, settings: state.settings });
+      break;
+
+    case 'submit_word':
+      hostProcessWord(data.word, fromId);
+      break;
+  }
+}
+
+function hostProcessWord(word, playerId) {
+  word = word.toUpperCase().trim();
+  const player = state.players.find(p => p.id === playerId);
+  if (!player || !state.gameActive) return;
+
+  const wordLower = word.toLowerCase();
+  const len = state.settings.wordLength;
+
+  // Check word length
+  if (word.length !== len) {
+    player.penalties++;
+    player.score -= 2;
+    state.wordLog.push({ word, player: player.name, type: 'penalty' });
+    broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: `Must be ${len} letters` });
+    sendGameState();
+    return;
+  }
+
+  // Check already used
+  if (state.usedWords.has(wordLower)) {
+    player.penalties++;
+    player.score -= 2;
+    state.wordLog.push({ word, player: player.name, type: 'penalty' });
+    broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: 'Already used' });
+    sendGameState();
+    return;
+  }
+
+  // Check valid English word
+  if (!isValidWord(wordLower)) {
+    player.penalties++;
+    player.score -= 2;
+    state.wordLog.push({ word, player: player.name, type: 'penalty' });
+    broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: 'Not a valid word' });
+    sendGameState();
+    return;
+  }
+
+  // Check letters available in center
+  if (!canFormWord(word, state.center)) {
+    player.penalties++;
+    player.score -= 2;
+    state.wordLog.push({ word, player: player.name, type: 'penalty' });
+    broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: 'Letters not available' });
+    sendGameState();
+    return;
+  }
+
+  // Valid word! Remove letters and award points
+  const points = removeWordFromCenter(word);
+  player.score += points;
+  player.wordsWon.push(word);
+  state.usedWords.add(wordLower);
+  state.wordLog.push({ word, player: player.name, type: 'claimed' });
+
+  broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: true, points });
+  sendGameState();
+}
+
+function hostFlipCard() {
+  if (!state.gameActive || state.deck.length === 0) {
+    // Round over
+    if (state.gameActive) hostEndRound();
+    return;
+  }
+  const card = state.deck.pop();
+  card.id = state.cardIdCounter++;
+  state.center.push(card);
+  sendGameState();
+  if (state.mode === 'host' || state.mode === 'solo') updateGameUI();
+}
+
+function hostStartFlipping() {
+  if (state.flipTimer) clearInterval(state.flipTimer);
+  // Flip first card immediately
+  hostFlipCard();
+  state.flipTimer = setInterval(() => hostFlipCard(), state.settings.flipSpeed);
+}
+
+function hostEndRound() {
+  state.gameActive = false;
+  if (state.flipTimer) { clearInterval(state.flipTimer); state.flipTimer = null; }
+
+  if (state.currentRound < state.settings.rounds) {
+    // More rounds to go
+    state.currentRound++;
+    broadcastToClients({ type: 'round_end', currentRound: state.currentRound, players: state.players });
+    if (state.mode === 'host' || state.mode === 'solo') {
+      showToast(`Round ${state.currentRound - 1} complete! Next round starting...`, 'info', 3000);
+    }
+    setTimeout(() => hostStartRound(), 3500);
+  } else {
+    // Game over
+    broadcastToClients({ type: 'game_over', players: state.players });
+    if (state.mode === 'host' || state.mode === 'solo') showResults();
+  }
+}
+
+function hostStartRound() {
+  state.deck = createDeck();
+  state.center = [];
+  state.cardIdCounter = 0;
+  state.gameActive = true;
+  sendGameState();
+  if (state.mode === 'host' || state.mode === 'solo') updateGameUI();
+  hostStartFlipping();
+}
+
+// =====================================================
+// NETWORKING - CLIENT
+// =====================================================
+function clientHandleMessage(msg) {
+  const data = typeof msg === 'string' ? JSON.parse(msg) : msg;
+
+  switch (data.type) {
+    case 'lobby_update':
+      state.players = data.players;
+      state.settings = data.settings;
+      renderLobbyPlayers();
+      break;
+
+    case 'game_start':
+      state.settings = data.settings;
+      state.players = data.players;
+      showScreen('game');
+      document.getElementById('wordInput').focus();
+      break;
+
+    case 'game_state':
+      state.players = data.players;
+      state.center = data.center;
+      state.currentRound = data.currentRound;
+      state.settings = data.settings;
+      state.usedWords = new Set(data.usedWords);
+      state.wordLog = data.wordLog;
+      state.gameActive = data.gameActive;
+      document.getElementById('deckCount').textContent = data.deck_count;
+      renderScoreboard();
+      renderCardPool();
+      renderWordLog();
+      document.getElementById('roundNum').textContent = state.currentRound;
+      document.getElementById('roundTotal').textContent = state.settings.rounds;
+      document.getElementById('wordLenDisplay').textContent = state.settings.wordLength;
+      break;
+
+    case 'word_result':
+      if (data.playerId === state.myId) {
+        if (data.valid) {
+          showToast(`✓ ${data.word} — +${data.points} points!`, 'success');
+        } else {
+          showToast(`✗ ${data.word} — ${data.reason} (-2)`, 'error');
+        }
+      } else {
+        if (data.valid) {
+          showToast(`${data.player} claimed "${data.word}"`, 'info', 2000);
+        }
+      }
+      break;
+
+    case 'round_end':
+      state.currentRound = data.currentRound;
+      state.players = data.players;
+      showToast(`Round complete! Next round starting...`, 'info', 3000);
+      break;
+
+    case 'game_over':
+      state.players = data.players;
+      showResults();
+      break;
+
+    case 'error':
+      showToast(data.message, 'error');
+      break;
+  }
+}
+
+// =====================================================
+// GAME ACTIONS
+// =====================================================
+function showCreateGame() {
+  document.getElementById('createModal').classList.add('active');
+  document.getElementById('hostName').focus();
+}
+
+function showJoinGame() {
+  document.getElementById('joinModal').classList.add('active');
+  document.getElementById('joinName').focus();
+}
+
+function createGame() {
+  const name = document.getElementById('hostName').value.trim();
+  if (!name) { showToast('Enter your name', 'error'); return; }
+
+  state.mode = 'host';
+  state.myName = name;
+  state.roomCode = generateRoomCode();
+  state.myId = 'host_' + state.roomCode;
+  state.players = [{
+    id: state.myId,
+    name,
+    score: 0,
+    penalties: 0,
+    wordsWon: [],
+  }];
+
+  closeModals();
+  document.getElementById('lobbyCode').textContent = state.roomCode;
+  document.getElementById('lobbySettings').style.display = 'block';
+  document.getElementById('startGameBtn').style.display = 'block';
+  document.getElementById('lobbyWaiting').style.display = 'none';
+  renderLobbyPlayers();
+  showScreen('lobby');
+
+  // Create PeerJS peer
+  try {
+    state.peer = new Peer('fletter-' + state.roomCode);
+    state.peer.on('open', () => {
+      showToast('Room created!', 'success');
+    });
+    state.peer.on('connection', (conn) => {
+      conn.on('open', () => {
+        state.connections.push(conn);
+      });
+      conn.on('data', (data) => {
+        hostHandleMessage(data, conn.peer);
+      });
+      conn.on('close', () => {
+        state.connections = state.connections.filter(c => c !== conn);
+        state.players = state.players.filter(p => p.id !== conn.peer);
+        renderLobbyPlayers();
+        if (state.gameActive) {
+          sendGameState();
+          updateGameUI();
+        }
+      });
+    });
+    state.peer.on('error', (err) => {
+      console.error('PeerJS error:', err);
+      if (err.type === 'unavailable-id') {
+        showToast('Room code taken, try again', 'error');
+        goHome();
+      }
+    });
+  } catch (e) {
+    console.error('PeerJS init failed:', e);
+    showToast('Connection failed. Check your internet.', 'error');
+  }
+}
+
+function joinGame() {
+  const name = document.getElementById('joinName').value.trim();
+  const code = document.getElementById('joinCode').value.trim().toUpperCase();
+  if (!name) { showToast('Enter your name', 'error'); return; }
+  if (!code || code.length < 4) { showToast('Enter a valid room code', 'error'); return; }
+
+  document.getElementById('joinBtn').disabled = true;
+  document.getElementById('joinStatus').innerHTML = '<div class="connecting"><div class="spinner"></div>Connecting...</div>';
+
+  state.mode = 'client';
+  state.myName = name;
+  state.roomCode = code;
+  state.myId = 'client_' + Math.random().toString(36).substr(2, 8);
+
+  try {
+    state.peer = new Peer(state.myId);
+    state.peer.on('open', () => {
+      const conn = state.peer.connect('fletter-' + code, { reliable: true });
+      state.hostConn = conn;
+
+      conn.on('open', () => {
+        conn.send(JSON.stringify({ type: 'join', name }));
+        closeModals();
+        document.getElementById('lobbyCode').textContent = code;
+        document.getElementById('lobbySettings').style.display = 'none';
+        document.getElementById('startGameBtn').style.display = 'none';
+        document.getElementById('lobbyWaiting').style.display = 'block';
+        showScreen('lobby');
+        document.getElementById('joinBtn').disabled = false;
+        document.getElementById('joinStatus').innerHTML = '';
+      });
+
+      conn.on('data', (data) => {
+        clientHandleMessage(data);
+      });
+
+      conn.on('close', () => {
+        showToast('Disconnected from host', 'error');
+        goHome();
+      });
+
+      setTimeout(() => {
+        if (!conn.open) {
+          showToast('Could not connect. Check room code.', 'error');
+          document.getElementById('joinBtn').disabled = false;
+          document.getElementById('joinStatus').innerHTML = '';
+          if (state.peer) state.peer.destroy();
+        }
+      }, 8000);
+    });
+
+    state.peer.on('error', (err) => {
+      console.error('PeerJS error:', err);
+      showToast('Connection failed: ' + err.type, 'error');
+      document.getElementById('joinBtn').disabled = false;
+      document.getElementById('joinStatus').innerHTML = '';
+    });
+  } catch (e) {
+    showToast('Connection failed', 'error');
+    document.getElementById('joinBtn').disabled = false;
+    document.getElementById('joinStatus').innerHTML = '';
+  }
+}
+
+function hostStartGame() {
+  if (state.players.length < 1) { showToast('Need at least 1 player', 'error'); return; }
+
+  state.settings.wordLength = parseInt(document.getElementById('settingWordLength').value);
+  state.settings.flipSpeed = parseInt(document.getElementById('settingFlipSpeed').value);
+  state.settings.rounds = parseInt(document.getElementById('settingRounds').value);
+
+  // Reset all player scores
+  for (const p of state.players) {
+    p.score = 0;
+    p.penalties = 0;
+    p.wordsWon = [];
+  }
+  state.usedWords = new Set();
+  state.wordLog = [];
+  state.currentRound = 1;
+
+  broadcastToClients({ type: 'game_start', settings: state.settings, players: state.players });
+  showScreen('game');
+  document.getElementById('wordInput').focus();
+
+  hostStartRound();
+}
+
+function startSoloGame() {
+  state.mode = 'solo';
+  state.myName = 'Player';
+  state.myId = 'solo';
+  state.players = [{
+    id: 'solo',
+    name: 'Player',
+    score: 0,
+    penalties: 0,
+    wordsWon: [],
+  }];
+  state.settings = { wordLength: 4, flipSpeed: 2500, rounds: 3 };
+  state.usedWords = new Set();
+  state.wordLog = [];
+  state.currentRound = 1;
+
+  // Show quick config
+  document.getElementById('lobbyCode').textContent = 'SOLO';
+  document.getElementById('lobbySettings').style.display = 'block';
+  document.getElementById('startGameBtn').style.display = 'block';
+  document.getElementById('startGameBtn').textContent = 'Start Solo Game';
+  document.getElementById('lobbyWaiting').style.display = 'none';
+  renderLobbyPlayers();
+  showScreen('lobby');
+}
+
+function submitWord() {
+  const input = document.getElementById('wordInput');
+  const word = input.value.trim().toUpperCase();
+  input.value = '';
+  input.focus();
+
+  if (!word) return;
+
+  if (state.mode === 'host' || state.mode === 'solo') {
+    hostProcessWord(word, state.myId);
+    updateGameUI();
+  } else if (state.mode === 'client') {
+    if (state.hostConn && state.hostConn.open) {
+      state.hostConn.send(JSON.stringify({ type: 'submit_word', word }));
+    }
+  }
+}
+
+function showResults() {
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  const winner = sorted[0];
+
+  document.getElementById('winnerAnnounce').innerHTML =
+    `<div class="winner-name">${winner.name} wins!</div><div style="color:var(--text2);">Score: ${winner.score}</div>`;
+
+  const rankSymbols = ['gold', 'silver', 'bronze', ''];
+  document.getElementById('resultsBody').innerHTML = sorted.map((p, i) => `
+    <tr>
+      <td class="rank ${rankSymbols[i] || ''}">${i + 1}</td>
+      <td><strong>${p.name}</strong></td>
+      <td>${p.wordsWon.length}</td>
+      <td style="color:var(--accent)">${p.penalties > 0 ? '-' + (p.penalties * 2) : '0'}</td>
+      <td><strong style="color:var(--accent2)">${p.score}</strong></td>
+    </tr>
+  `).join('');
+
+  showScreen('results');
+  state.gameActive = false;
+  if (state.flipTimer) { clearInterval(state.flipTimer); state.flipTimer = null; }
+}
+
+function playAgain() {
+  if (state.mode === 'host' || state.mode === 'solo') {
+    showScreen('lobby');
+  } else {
+    showScreen('lobby');
+  }
+}
+
+function goHome() {
+  if (state.peer) { state.peer.destroy(); state.peer = null; }
+  state.connections = [];
+  state.hostConn = null;
+  state.gameActive = false;
+  if (state.flipTimer) { clearInterval(state.flipTimer); state.flipTimer = null; }
+  showScreen('home');
+}
+
+// =====================================================
+// EVENT LISTENERS
+// =====================================================
+document.getElementById('wordInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitWord();
+});
+
+document.getElementById('joinCode').addEventListener('input', (e) => {
+  e.target.value = e.target.value.toUpperCase();
+});
+
+document.getElementById('hostName').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') createGame();
+});
+
+document.getElementById('joinName').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('joinCode').focus();
+});
+
+document.getElementById('joinCode').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') joinGame();
+});
+
+// Settings sync for host
+['settingWordLength', 'settingFlipSpeed', 'settingRounds'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    if (state.mode === 'host') {
+      state.settings.wordLength = parseInt(document.getElementById('settingWordLength').value);
+      state.settings.flipSpeed = parseInt(document.getElementById('settingFlipSpeed').value);
+      state.settings.rounds = parseInt(document.getElementById('settingRounds').value);
+      broadcastToClients({ type: 'lobby_update', players: state.players, settings: state.settings });
+    }
+  });
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', (e) => {
+    if (e.target === m) closeModals();
+  });
+});
+
+console.log(`Fletter Online loaded. Dictionary: ${WORDS.size} words.`);
+</script>
+</body>
+</html>
