@@ -414,6 +414,15 @@
   }
 
   .card .card-letter { text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+  .card .card-points {
+    position: absolute;
+    bottom: 3px;
+    right: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    opacity: 0.8;
+    line-height: 1;
+  }
 
   .card.highlight {
     animation: cardHighlight 0.6s ease;
@@ -576,6 +585,7 @@
   @media (max-width: 600px) {
     .logo { font-size: 48px; }
     .card { width: 46px; height: 62px; font-size: 22px; }
+    .card .card-points { font-size: 8px; bottom: 2px; right: 3px; }
     .word-input-area input { font-size: 18px; padding: 12px; }
     .room-code-display { font-size: 36px; letter-spacing: 6px; }
     .game-header { flex-direction: column; gap: 6px; text-align: center; }
@@ -682,12 +692,7 @@
     <h3>Game Settings</h3>
     <div class="setting-row">
       <label>Word Length</label>
-      <select id="settingWordLength">
-        <option value="3">3 Letters</option>
-        <option value="4" selected>4 Letters</option>
-        <option value="5">5 Letters</option>
-        <option value="6">6 Letters</option>
-      </select>
+      <span style="color:var(--text2)">3–5 letters</span>
     </div>
     <div class="setting-row">
       <label>Card Flip Speed</label>
@@ -719,7 +724,7 @@
 <div id="game" class="screen">
   <div class="game-header">
     <div class="round-info">Round <strong id="roundNum">1</strong> / <span id="roundTotal">3</span></div>
-    <div class="round-info">Word Length: <strong id="wordLenDisplay">4</strong> letters</div>
+    <div class="round-info">Words: <strong>3–5</strong> letters</div>
     <div class="deck-counter">Deck: <strong id="deckCount">0</strong> left</div>
   </div>
   <div class="scoreboard" id="scoreboard"></div>
@@ -868,6 +873,25 @@ const LETTER_DIST = {
   N:6, O:7, P:2, Q:1, R:6, S:5, T:6, U:4, V:2, W:2, X:1, Y:2, Z:1
 };
 
+const LETTER_POINTS = {
+  A:1, B:2, C:2, D:2, E:1, F:4, G:2, H:4, I:1, J:10, K:4, L:1, M:2,
+  N:1, O:1, P:2, Q:10, R:1, S:1, T:1, U:1, V:4, W:4, X:10, Y:4, Z:10,
+  '*':0
+};
+
+const PEER_CONFIG = {
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun3.l.google.com:19302' },
+      { urls: 'stun:stun4.l.google.com:19302' },
+    ]
+  },
+  debug: 1
+};
+
 let state = {
   mode: null, // 'host', 'client', 'solo'
   peer: null,
@@ -994,8 +1018,14 @@ function removeWordFromCenter(word) {
       }
     }
   }
+  // Calculate points from letter values
+  let points = 0;
+  for (const id of toRemove) {
+    const card = state.center.find(c => c.id === id);
+    if (card) points += (LETTER_POINTS[card.letter] || 0);
+  }
   state.center = state.center.filter(c => !toRemove.includes(c.id));
-  return toRemove.length;
+  return points;
 }
 
 // =====================================================
@@ -1027,11 +1057,13 @@ function renderScoreboard() {
 
 function renderCardPool() {
   const el = document.getElementById('cardPool');
-  el.innerHTML = state.center.map(c => `
-    <div class="card ${c.color}" data-id="${c.id}">
+  el.innerHTML = state.center.map(c => {
+    const pts = LETTER_POINTS[c.letter] || 0;
+    return `<div class="card ${c.color}" data-id="${c.id}">
       <span class="card-letter">${c.letter === '*' ? '★' : c.letter}</span>
-    </div>
-  `).join('');
+      ${pts > 0 ? `<span class="card-points">${pts}</span>` : ''}
+    </div>`;
+  }).join('');
 }
 
 function renderWordLog() {
@@ -1047,7 +1079,6 @@ function renderWordLog() {
 function updateGameUI() {
   document.getElementById('roundNum').textContent = state.currentRound;
   document.getElementById('roundTotal').textContent = state.settings.rounds;
-  document.getElementById('wordLenDisplay').textContent = state.settings.wordLength;
   document.getElementById('deckCount').textContent = state.deck.length;
   renderScoreboard();
   renderCardPool();
@@ -1097,13 +1128,23 @@ function hostHandleMessage(msg, fromId) {
         wordsWon: [],
       });
       renderLobbyPlayers();
-      sendGameState();
       broadcastToClients({ type: 'lobby_update', players: state.players, settings: state.settings });
       break;
 
     case 'submit_word':
       hostProcessWord(data.word, fromId);
+      updateGameUI();
       break;
+  }
+}
+
+function showWordResultLocal(word, playerName, playerId, valid, reason, points) {
+  if (state.mode !== 'host') return;
+  if (playerId === state.myId) {
+    if (valid) showToast(`\u2713 ${word} — +${points} points!`, 'success');
+    else showToast(`\u2717 ${word} — ${reason} (-2)`, 'error');
+  } else {
+    if (valid) showToast(`${playerName} claimed "${word}"`, 'info', 2000);
   }
 }
 
@@ -1113,14 +1154,14 @@ function hostProcessWord(word, playerId) {
   if (!player || !state.gameActive) return;
 
   const wordLower = word.toLowerCase();
-  const len = state.settings.wordLength;
 
-  // Check word length
-  if (word.length !== len) {
+  // Check word length (must be 3-5 letters)
+  if (word.length < 3 || word.length > 5) {
     player.penalties++;
     player.score -= 2;
     state.wordLog.push({ word, player: player.name, type: 'penalty' });
-    broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: `Must be ${len} letters` });
+    broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: 'Must be 3–5 letters' });
+    showWordResultLocal(word, player.name, playerId, false, 'Must be 3–5 letters');
     sendGameState();
     return;
   }
@@ -1131,6 +1172,7 @@ function hostProcessWord(word, playerId) {
     player.score -= 2;
     state.wordLog.push({ word, player: player.name, type: 'penalty' });
     broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: 'Already used' });
+    showWordResultLocal(word, player.name, playerId, false, 'Already used');
     sendGameState();
     return;
   }
@@ -1141,6 +1183,7 @@ function hostProcessWord(word, playerId) {
     player.score -= 2;
     state.wordLog.push({ word, player: player.name, type: 'penalty' });
     broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: 'Not a valid word' });
+    showWordResultLocal(word, player.name, playerId, false, 'Not a valid word');
     sendGameState();
     return;
   }
@@ -1151,6 +1194,7 @@ function hostProcessWord(word, playerId) {
     player.score -= 2;
     state.wordLog.push({ word, player: player.name, type: 'penalty' });
     broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: false, reason: 'Letters not available' });
+    showWordResultLocal(word, player.name, playerId, false, 'Letters not available');
     sendGameState();
     return;
   }
@@ -1163,6 +1207,7 @@ function hostProcessWord(word, playerId) {
   state.wordLog.push({ word, player: player.name, type: 'claimed' });
 
   broadcastToClients({ type: 'word_result', word, player: player.name, playerId, valid: true, points });
+  showWordResultLocal(word, player.name, playerId, true, null, points);
   sendGameState();
 }
 
@@ -1249,7 +1294,6 @@ function clientHandleMessage(msg) {
       renderWordLog();
       document.getElementById('roundNum').textContent = state.currentRound;
       document.getElementById('roundTotal').textContent = state.settings.rounds;
-      document.getElementById('wordLenDisplay').textContent = state.settings.wordLength;
       break;
 
     case 'word_result':
@@ -1322,7 +1366,7 @@ function createGame() {
 
   // Create PeerJS peer
   try {
-    state.peer = new Peer('fletter-' + state.roomCode);
+    state.peer = new Peer('fletter-' + state.roomCode, PEER_CONFIG);
     state.peer.on('open', () => {
       showToast('Room created!', 'success');
     });
@@ -1343,11 +1387,18 @@ function createGame() {
         }
       });
     });
+    state.peer.on('disconnected', () => {
+      showToast('Connection lost, reconnecting...', 'error');
+      state.peer.reconnect();
+    });
     state.peer.on('error', (err) => {
       console.error('PeerJS error:', err);
       if (err.type === 'unavailable-id') {
         showToast('Room code taken, try again', 'error');
         goHome();
+      } else if (err.type === 'network' || err.type === 'server-error') {
+        showToast('Server connection failed. Retrying...', 'error');
+        setTimeout(() => { if (state.peer && state.peer.disconnected) state.peer.reconnect(); }, 3000);
       }
     });
   } catch (e) {
@@ -1371,7 +1422,7 @@ function joinGame() {
   state.myId = 'client_' + Math.random().toString(36).substr(2, 8);
 
   try {
-    state.peer = new Peer(state.myId);
+    state.peer = new Peer(state.myId, PEER_CONFIG);
     state.peer.on('open', () => {
       const conn = state.peer.connect('fletter-' + code, { reliable: true });
       state.hostConn = conn;
@@ -1404,12 +1455,20 @@ function joinGame() {
           document.getElementById('joinStatus').innerHTML = '';
           if (state.peer) state.peer.destroy();
         }
-      }, 8000);
+      }, 10000);
     });
 
+    state.peer.on('disconnected', () => {
+      showToast('Connection lost, reconnecting...', 'error');
+      state.peer.reconnect();
+    });
     state.peer.on('error', (err) => {
       console.error('PeerJS error:', err);
-      showToast('Connection failed: ' + err.type, 'error');
+      if (err.type === 'peer-unavailable') {
+        showToast('Room not found. Check the code and try again.', 'error');
+      } else {
+        showToast('Connection failed: ' + err.type, 'error');
+      }
       document.getElementById('joinBtn').disabled = false;
       document.getElementById('joinStatus').innerHTML = '';
     });
@@ -1423,7 +1482,6 @@ function joinGame() {
 function hostStartGame() {
   if (state.players.length < 1) { showToast('Need at least 1 player', 'error'); return; }
 
-  state.settings.wordLength = parseInt(document.getElementById('settingWordLength').value);
   state.settings.flipSpeed = parseInt(document.getElementById('settingFlipSpeed').value);
   state.settings.rounds = parseInt(document.getElementById('settingRounds').value);
 
@@ -1512,9 +1570,39 @@ function showResults() {
 }
 
 function playAgain() {
-  if (state.mode === 'host' || state.mode === 'solo') {
+  // Reset game state for a new game
+  for (const p of state.players) {
+    p.score = 0;
+    p.penalties = 0;
+    p.wordsWon = [];
+  }
+  state.usedWords = new Set();
+  state.wordLog = [];
+  state.currentRound = 1;
+  state.center = [];
+  state.deck = [];
+  state.gameActive = false;
+
+  if (state.mode === 'host') {
+    document.getElementById('lobbySettings').style.display = 'block';
+    document.getElementById('startGameBtn').style.display = 'block';
+    document.getElementById('startGameBtn').textContent = 'Start Game';
+    document.getElementById('lobbyWaiting').style.display = 'none';
+    renderLobbyPlayers();
+    broadcastToClients({ type: 'lobby_update', players: state.players, settings: state.settings });
+    showScreen('lobby');
+  } else if (state.mode === 'solo') {
+    document.getElementById('lobbySettings').style.display = 'block';
+    document.getElementById('startGameBtn').style.display = 'block';
+    document.getElementById('startGameBtn').textContent = 'Start Solo Game';
+    document.getElementById('lobbyWaiting').style.display = 'none';
+    renderLobbyPlayers();
     showScreen('lobby');
   } else {
+    document.getElementById('lobbySettings').style.display = 'none';
+    document.getElementById('startGameBtn').style.display = 'none';
+    document.getElementById('lobbyWaiting').style.display = 'block';
+    renderLobbyPlayers();
     showScreen('lobby');
   }
 }
@@ -1552,10 +1640,9 @@ document.getElementById('joinCode').addEventListener('keydown', (e) => {
 });
 
 // Settings sync for host
-['settingWordLength', 'settingFlipSpeed', 'settingRounds'].forEach(id => {
+['settingFlipSpeed', 'settingRounds'].forEach(id => {
   document.getElementById(id).addEventListener('change', () => {
     if (state.mode === 'host') {
-      state.settings.wordLength = parseInt(document.getElementById('settingWordLength').value);
       state.settings.flipSpeed = parseInt(document.getElementById('settingFlipSpeed').value);
       state.settings.rounds = parseInt(document.getElementById('settingRounds').value);
       broadcastToClients({ type: 'lobby_update', players: state.players, settings: state.settings });
